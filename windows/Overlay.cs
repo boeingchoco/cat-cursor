@@ -118,8 +118,8 @@ sealed class Overlay
                 if (follower.idle < 0.05) typing = false;
 
                 // The arrow becomes the dot. Asked again now and then, because Windows reloads its pointers when the theme changes.
-                string want = script != null || !model.set.hidePointer || away ? "own" : (model.set.showDot && !typing ? "dot" : "none") + S;
-                if (want != pointer || raise > 2) { if (want == "own") SystemPointer.Restore(); else SystemPointer.Replace(want.StartsWith("dot"), S); pointer = want; }
+                double dotSize = model.set.dotSize; string want = script != null || !model.set.hidePointer || away ? "own" : (model.set.showDot && !typing ? "dot" + dotSize + " " : "none") + S;
+                if (want != pointer || raise > 2) { if (want == "own") SystemPointer.Restore(); else SystemPointer.Replace(want.StartsWith("dot") ? dotSize : 0, S); pointer = want; }
                 if (raise > 2) { raise = 0; win.Raise(); }
 
                 fade += ((typing || away ? 0 : 1) - fade) * (1 - Math.Exp(-10 * dt));

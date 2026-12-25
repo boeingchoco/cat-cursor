@@ -21,7 +21,7 @@ Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fo
 1. Download the zip, right-click it and choose **Extract All**.
 2. Open **Cat Cursor.exe**. Windows shows a blue warning, because the app isn't signed (that needs a paid certificate). Click **More info > Run anyway**.
 
-There is nothing else to install. The cat's icon sits next to the clock, and Control-Alt-Shift-C turns it on or off. To remove the app, quit it from that icon and delete the file.
+There is nothing else to install. The cat's icon sits next to the clock, and Control-Alt-Shift-C turns it on or off. Right-click the icon and choose **Open when I sign in** to start it with Windows. If the dot is hard to see, make it bigger with **Dot size** in the **Cursor** tab. To remove the app, quit it from that icon and delete the file.
 
 ## Turning it off
 

@@ -23,7 +23,7 @@ sealed class Settings
 {
     public string selected = "midnight";
     public bool enabled = true, hidePointer = true, showDot = true, hideTyping = true, naps = true, sounds = true;
-    public double size = 72, opacity = 1, soundVolume = 0.5;
+    public double size = 72, opacity = 1, soundVolume = 0.5, dotSize = 9;
 }
 
 sealed class Model
@@ -40,7 +40,7 @@ sealed class Model
     {
         var js = new JavaScriptSerializer(); string s = Path.Combine(Store.Folder, "settings.json"), l = Path.Combine(Store.Folder, "styles.json");
         try { if (File.Exists(s)) set = js.Deserialize<Settings>(File.ReadAllText(s)) ?? set; } catch (Exception e) when (e is ArgumentException || e is InvalidOperationException || e is IOException) { }
-        set.size = Math.Max(36, Math.Min(150, set.size)); set.opacity = Math.Max(0.3, Math.Min(1, set.opacity)); set.soundVolume = Math.Max(0.05, Math.Min(1, set.soundVolume));
+        set.size = Math.Max(36, Math.Min(150, set.size)); set.opacity = Math.Max(0.3, Math.Min(1, set.opacity)); set.soundVolume = Math.Max(0.05, Math.Min(1, set.soundVolume)); set.dotSize = Math.Max(6, Math.Min(28, set.dotSize));
         try { if (File.Exists(l)) custom.AddRange(js.Deserialize<List<Dictionary<string, object>>>(File.ReadAllText(l)).Select(Style.FromJson)); }
         catch (Exception e) when (!(e is OutOfMemoryException)) { custom.Clear(); try { File.Copy(l, Path.Combine(Store.Folder, "styles-unreadable-" + DateTime.Now.ToString("yyyyMMddHHmmss") + ".json")); } catch (IOException) { } }
         now = Find();
@@ -78,7 +78,18 @@ sealed class Model
     const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public bool AtLogin
     {
-        get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k?.GetValue("Cat Cursor") is string s && s.IndexOf(Program.Exe, StringComparison.OrdinalIgnoreCase) >= 0; }
+        get
+        {
+            try { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k?.GetValue("Cat Cursor") is string s && s.IndexOf(Program.Exe, StringComparison.OrdinalIgnoreCase) >= 0; }
+            catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException) { return false; }      // a locked-down PC: the menu reads this at start, so it must not fail
+        }
         set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("Cat Cursor", "\"" + Program.Exe + "\" --background"); else k.DeleteValue("Cat Cursor", false); }
+    }
+    /// Returns what Windows said if it refused, or null.
+    public string SetAtLogin(bool on)
+    {
+        try { AtLogin = on; return null; }
+        catch (Exception e) when (e is UnauthorizedAccessException || e is System.Security.SecurityException) { return "Windows didn't allow that: " + e.Message; }
+        finally { Changed?.Invoke(); }
     }
 }

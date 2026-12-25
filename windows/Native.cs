@@ -65,7 +65,8 @@ static class SystemPointer
     public static readonly IntPtr Arrow = Native.LoadCursor(IntPtr.Zero, (IntPtr)32512), Starting = Native.LoadCursor(IntPtr.Zero, (IntPtr)32650), Wait = Native.LoadCursor(IntPtr.Zero, (IntPtr)32514);
     static readonly object gate = new object(); static bool changed;
 
-    public static void Replace(bool dot, double scale)
+    /// The dot's size is its width at 100% zoom. 0 means no dot.
+    public static void Replace(double dot, double scale)
     {
         lock (gate)
         {
@@ -75,16 +76,16 @@ static class SystemPointer
     }
     public static void Restore(bool force = false) { lock (gate) { if (!changed && !force) return; Native.SystemParametersInfo(0x57, 0, IntPtr.Zero, 0); changed = false; } }   // reload the user's own set
 
-    static IntPtr Make(bool dot, double scale)
+    static IntPtr Make(double dot, double scale)
     {
-        int n = Math.Max(32, Native.GetSystemMetrics(13));
+        int n = Math.Max(Math.Max(32, Native.GetSystemMetrics(13)), (int)Math.Ceiling(dot * scale) + 2);
         using (var s = new Surface(n, n))
         {
             s.Clear();
-            if (dot) using (var g = System.Drawing.Graphics.FromImage(s.bmp))
+            if (dot > 0) using (var g = System.Drawing.Graphics.FromImage(s.bmp))
                 {
-                    float r = 4.5f * (float)scale, m = n / 2f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    g.FillEllipse(System.Drawing.Brushes.White, m - r, m - r, 2 * r, 2 * r); float q = r - 1.5f * (float)scale;
+                    float r = (float)(dot / 2 * scale), m = n / 2f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    g.FillEllipse(System.Drawing.Brushes.White, m - r, m - r, 2 * r, 2 * r); float q = r - (float)((1 + dot / 18) * scale);      // the white edge grows too, but more slowly
                     using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(64, 64, 64))) g.FillEllipse(b, m - q, m - q, 2 * q, 2 * q);
                 }
             var pixels = new byte[n * n * 4]; Marshal.Copy(s.bits, pixels, 0, pixels.Length);
@@ -94,12 +95,15 @@ static class SystemPointer
         }
     }
     /// What the arrow looks like right now, as a number. For the tests.
-    public static unsafe long Fingerprint()
+    public static long Fingerprint() => Look(out _);
+    /// How many pixels of it are visible, out of 64 x 64. For the tests.
+    public static int Ink() { Look(out int ink); return ink; }
+    static unsafe long Look(out int ink)
     {
         using (var s = new Surface(64, 64))
         {
             s.Clear(); Native.DrawIconEx(s.dc, 0, 0, Native.LoadCursor(IntPtr.Zero, (IntPtr)32512), 64, 64, 0, IntPtr.Zero, 3); Native.GdiFlush();
-            long h = 17; var p = (uint*)s.bits; for (int i = 0; i < 64 * 64; i++) h = h * 31 + p[i]; return h;
+            long h = 17; ink = 0; var p = (uint*)s.bits; for (int i = 0; i < 64 * 64; i++) { h = h * 31 + p[i]; if (p[i] != 0) ink++; } return h;
         }
     }
 }
