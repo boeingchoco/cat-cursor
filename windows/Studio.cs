@@ -38,7 +38,7 @@ sealed class Studio : Window
   </Style>
   <Style x:Key='tile' TargetType='Button'>
     <Setter Property='Background' Value='#F5F5F3'/><Setter Property='FocusVisualStyle' Value='{StaticResource focus}'/>
-    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'><Border Background='{TemplateBinding Background}' CornerRadius='12' Padding='4,6'><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter>
+    <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Button'><Border Background='{TemplateBinding Background}' CornerRadius='12' Padding='4,6'><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='.45'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key='switch' TargetType='CheckBox'>
     <Setter Property='FontWeight' Value='SemiBold'/><Setter Property='FontSize' Value='13'/><Setter Property='FocusVisualStyle' Value='{StaticResource focus}'/>
@@ -201,12 +201,13 @@ sealed class Studio : Window
         var b = new Slider { Minimum = lo, Maximum = hi, SmallChange = (hi - lo) / 50, LargeChange = (hi - lo) / 10 }; b.ValueChanged += (o, e) => { if (!filling) model.Edit(s => put(s, b.Value)); };
         updates.Add(s => { if (Math.Abs(b.Value - get(s)) > 1e-4) b.Value = get(s); }); Row(t, b);
     }
-    void Tint(string t, Func<Style, string> get, Action<Style, string> put)
+    void Tint(string t, Func<Style, string> get, Action<Style, string> put) => Swatch(t, () => get(model.Current), h => model.Edit(s => put(s, h)));
+    Button Swatch(string t, Func<string> get, Action<string> put)
     {
         var b = new Button { Width = 46, Height = 22, HorizontalAlignment = HorizontalAlignment.Right, Style = (System.Windows.Style)Look["tile"], Cursor = System.Windows.Input.Cursors.Hand };
         var chip = new Border { Height = 20, Width = 44, CornerRadius = new CornerRadius(10), BorderBrush = B("C9C9C7"), BorderThickness = new Thickness(1), Margin = new Thickness(-4, -6, -4, -6) }; b.Content = chip;
-        b.Click += (o, e) => { using (var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = Skin.Rgb(get(model.Current)) }) if (d.ShowDialog(new Owner(this)) == System.Windows.Forms.DialogResult.OK) { string h = Skin.Hex(d.Color.R, d.Color.G, d.Color.B); model.Edit(s => put(s, h)); } };
-        updates.Add(s => chip.Background = B(get(s))); Row(t, b, 170);
+        b.Click += (o, e) => { using (var d = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = Skin.Rgb(get()) }) if (d.ShowDialog(new Owner(this)) == System.Windows.Forms.DialogResult.OK) put(Skin.Hex(d.Color.R, d.Color.G, d.Color.B)); };
+        updates.Add(s => chip.Background = B(get())); Row(t, b, 170); return b;
     }
     sealed class Owner : System.Windows.Forms.IWin32Window { readonly Window w; public Owner(Window w) { this.w = w; } public IntPtr Handle => new System.Windows.Interop.WindowInteropHelper(w).Handle; }
     CheckBox Check(string t, Func<bool> get, Action<bool> put)
@@ -255,13 +256,15 @@ sealed class Studio : Window
 
     void CursorForm()
     {
-        var c = model.set; Slider vol = null, dotSize = null; CheckBox dot = null;
+        var c = model.set; Slider vol = null, dotSize = null; CheckBox dot = null; Button dotColor = null;
         Slider Level(string t, double lo, double hi, Func<double> get, Action<double> put) { var b = new Slider { Minimum = lo, Maximum = hi, SmallChange = (hi - lo) / 50, LargeChange = (hi - lo) / 10 }; b.ValueChanged += (o, e) => { if (!filling) { put(b.Value); model.SaveSoon(); } }; updates.Add(s => b.Value = get()); Row(t, b, 66); return b; }
+        void Dots() { dot.IsEnabled = c.hidePointer; dotSize.IsEnabled = dotColor.IsEnabled = c.hidePointer && c.showDot; }
         void Line() => side.Children.Add(new Border { Height = 1, Background = B("DEDEDC"), Margin = new Thickness(0, 4, 0, 12) });
         Level("Size", 36, 150, () => c.size, v => c.size = v); Level("Opacity", 0.3, 1, () => c.opacity, v => c.opacity = v); Line();
-        Check("Hide the normal arrow", () => c.hidePointer, v => { c.hidePointer = v; dot.IsEnabled = v; dotSize.IsEnabled = v && c.showDot; model.SaveSoon(); });
-        dot = Check("Show a dot where you click", () => c.showDot, v => { c.showDot = v; dotSize.IsEnabled = v; model.SaveSoon(); }); dot.IsEnabled = c.hidePointer;
-        dotSize = Level("Dot size", 6, 28, () => c.dotSize, v => c.dotSize = Math.Round(v)); dotSize.IsEnabled = c.hidePointer && c.showDot;
+        Check("Hide the normal arrow", () => c.hidePointer, v => { c.hidePointer = v; Dots(); model.SaveSoon(); });
+        dot = Check("Show a dot where you click", () => c.showDot, v => { c.showDot = v; Dots(); model.SaveSoon(); });
+        dotSize = Level("Dot size", 6, 28, () => c.dotSize, v => c.dotSize = Math.Round(v));
+        dotColor = Swatch("Dot colour", () => c.dotColor, h => { c.dotColor = h; model.SaveSoon(); Fill(); }); Dots();
         Check("Step aside while I type", () => c.hideTyping, v => { c.hideTyping = v; model.SaveSoon(); }); Check("Nap when I'm away", () => c.naps, v => { c.naps = v; model.SaveSoon(); }); Line();
         Check("Sound effects", () => c.sounds, v => { c.sounds = v; vol.IsEnabled = v; model.SaveSoon(); model.Sound(Act.meow); });
         vol = Level("Volume", 0.05, 1, () => c.soundVolume, v => { c.soundVolume = v; model.Sound(Act.meow); }); vol.IsEnabled = c.sounds; Line();

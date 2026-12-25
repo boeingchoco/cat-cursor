@@ -66,17 +66,17 @@ static class SystemPointer
     static readonly object gate = new object(); static bool changed;
 
     /// The dot's size is its width at 100% zoom. 0 means no dot.
-    public static void Replace(double dot, double scale)
+    public static void Replace(double dot, string color, double scale)
     {
         lock (gate)
         {
-            foreach (var id in Ids) { var c = Make(dot, scale); if (c != IntPtr.Zero && !Native.SetSystemCursor(c, id)) Native.DestroyIcon(c); }    // Windows takes over the cursor it is given
+            foreach (var id in Ids) { var c = Make(dot, color, scale); if (c != IntPtr.Zero && !Native.SetSystemCursor(c, id)) Native.DestroyIcon(c); }    // Windows takes over the cursor it is given
             changed = true;
         }
     }
     public static void Restore(bool force = false) { lock (gate) { if (!changed && !force) return; Native.SystemParametersInfo(0x57, 0, IntPtr.Zero, 0); changed = false; } }   // reload the user's own set
 
-    static IntPtr Make(double dot, double scale)
+    static IntPtr Make(double dot, string color, double scale)
     {
         int n = Math.Max(Math.Max(32, Native.GetSystemMetrics(13)), (int)Math.Ceiling(dot * scale) + 2);
         using (var s = new Surface(n, n))
@@ -84,9 +84,10 @@ static class SystemPointer
             s.Clear();
             if (dot > 0) using (var g = System.Drawing.Graphics.FromImage(s.bmp))
                 {
+                    var fill = Style.Rgb(color); bool pale = 0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B > 200;     // a pale dot gets a dark edge, or it would vanish on a white page
                     float r = (float)(dot / 2 * scale), m = n / 2f; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    g.FillEllipse(System.Drawing.Brushes.White, m - r, m - r, 2 * r, 2 * r); float q = r - (float)((1 + dot / 18) * scale);      // the white edge grows too, but more slowly
-                    using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(64, 64, 64))) g.FillEllipse(b, m - q, m - q, 2 * q, 2 * q);
+                    using (var edge = new System.Drawing.SolidBrush(pale ? System.Drawing.Color.FromArgb(64, 64, 64) : System.Drawing.Color.White)) g.FillEllipse(edge, m - r, m - r, 2 * r, 2 * r); float q = r - (float)((1 + dot / 18) * scale);      // the white edge grows too, but more slowly
+                    using (var b = new System.Drawing.SolidBrush(fill)) g.FillEllipse(b, m - q, m - q, 2 * q, 2 * q);
                 }
             var pixels = new byte[n * n * 4]; Marshal.Copy(s.bits, pixels, 0, pixels.Length);
             int row = (n + 15) / 16 * 2; var mask = new byte[row * n]; for (int i = 0; i < mask.Length; i++) mask[i] = 255;
