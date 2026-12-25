@@ -6,7 +6,7 @@ Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fo
 
 **[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel
 
-**[Download for Windows](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor-Windows.zip)** · Windows 10 or 11, new and a little less tested
+**[Download for Windows](https://github.com/boeingchoco/cat-cursor/releases/latest/download/Cat-Cursor.exe)** · Windows 10 or 11, new and a little less tested
 
 [Watch the video](https://github.com/brocketdesign/cat-cursor/releases/latest/download/cat-cursor-square.mp4)
 
@@ -18,8 +18,8 @@ Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fo
 
 ## Install on Windows
 
-1. Download the zip, right-click it and choose **Extract All**.
-2. Open **Cat Cursor.exe**. Windows shows a blue warning, because the app isn't signed (that needs a paid certificate). Click **More info > Run anyway**.
+1. Download **Cat-Cursor.exe** and put it in the folder where you want to keep it.
+2. Open it. Windows shows a blue warning, because the app isn't signed (that needs a paid certificate). Click **More info > Run anyway**.
 
 There is nothing else to install. The cat's icon sits next to the clock, and Control-Alt-Shift-C turns it on or off. Right-click the icon and choose **Open when I sign in** to start it with Windows. If the dot is hard to see, make it bigger or change its colour in the **Cursor** tab. To remove the app, quit it from that icon and delete the file.
 
